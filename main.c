@@ -83,6 +83,8 @@ int main(void) {
             bola.velocidadX = 5.0f;
             bola.velocidadY = 5.0f;
         }
+
+        bool rebotado=false;
         
         for (int i = 0; i < FILAS; i++) {
             for (int j = 0; j < COLUMNAS; j++) {
@@ -90,19 +92,23 @@ int main(void) {
 
                 if (!l->activo) continue;
 
+                //Colisión
                 if (bola.x + bola.radio >= l->x &&
                     bola.x - bola.radio <= l->x + LADR_ANCHO &&
                     bola.y + bola.radio >= l->y &&
                     bola.y - bola.radio <= l->y + LADR_ALTO)
                 {
                     l->activo = false;
+                    if(rebotado) continue; // Evitar rebotar varias veces en un mismo frame 
                     bola.velocidadY = -bola.velocidadY;
+                    rebotado = true;
                 }
             }
         }
 
         BeginDrawing();
         ClearBackground(BLACK);
+        
         for (int i = 0; i < FILAS; i++) {
             for (int j = 0; j < COLUMNAS; j++) {
                 if (ladrillos[i][j].activo)
@@ -110,6 +116,7 @@ int main(void) {
                           LADR_ANCHO, LADR_ALTO, colores[i]);
             }
         }
+
         DrawCircle((int)bola.x, (int)bola.y, bola.radio, RED);
         DrawRectangle(palaX, PALA_Y, PALA_ANCHO, PALA_ALTO, SKYBLUE);
         DrawText(TextFormat("palaX = %d", palaX), 10, 10, 20, WHITE);
