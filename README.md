@@ -2,14 +2,19 @@
 
 # 🧱 Arkanoid en C
 
-**Un clon clásico del rompeladrillos escrito en C puro con [raylib](https://www.raylib.com/)**
+**Un rompeladrillos clásico escrito en C puro con [raylib](https://www.raylib.com/)**
 
 ![C](https://img.shields.io/badge/lenguaje-C-00599C?style=for-the-badge&logo=c&logoColor=white)
 ![raylib](https://img.shields.io/badge/raylib-5.x-black?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-MSYS2-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 ![Licencia](https://img.shields.io/badge/licencia-GPLv3-green?style=for-the-badge)
 
-<img src="docs/captura.png" alt="Captura del juego" width="600">
+<table>
+  <tr>
+    <td align="center"><img src="docs/captura.png" alt="Partida en curso" width="400"><br><sub>🎮 Partida en curso</sub></td>
+    <td align="center"><img src="docs/gameover.png" alt="Pantalla de Game Over" width="400"><br><sub>💀 Game Over</sub></td>
+  </tr>
+</table>
 
 </div>
 
@@ -18,10 +23,10 @@
 ## 📖 Índice
 
 - [Sobre el proyecto](#-sobre-el-proyecto)
-- [Controles](#-controles)
+- [Cómo se juega](#️-cómo-se-juega)
 - [Instalación del compilador (MSYS2)](#️-instalación-del-compilador-msys2)
 - [Compilar y ejecutar](#-compilar-y-ejecutar)
-- [Estructura del código](#-estructura-del-código)
+- [Cómo funciona el código](#-cómo-funciona-el-código)
 - [Hoja de ruta](#️-hoja-de-ruta)
 - [Licencia](#-licencia)
 
@@ -29,19 +34,24 @@
 
 ## 🎮 Sobre el proyecto
 
-Proyecto de aprendizaje en el que se va construyendo, paso a paso, un juego de tipo *Arkanoid / Breakout* usando **C** y la biblioteca gráfica **raylib**.
+Proyecto de aprendizaje en el que se construye, paso a paso, un juego de tipo *Arkanoid / Breakout* con **C** y la biblioteca gráfica **raylib**.
 
-Actualmente incluye:
+El código está **muy comentado con fines didácticos**: explica conceptos de C como los punteros, los `struct`, los `enum`, los inicializadores designados o por qué los arrays “decaen” a punteros, a menudo comparándolos con C#.
 
-- 🟦 Pala controlada con el teclado
-- 🔴 Bola con rebotes en paredes y en la pala
-- 🌈 Muro de **5 × 10 ladrillos** de colores
-- 🔁 Reaparición de la bola cuando se cae por abajo
-- ⏱️ Juego a 60 FPS en una ventana de 800 × 600
+### ✨ Características
+
+- 🟦 Pala controlada con el teclado y limitada a la pantalla
+- 🔴 Bola con rebotes en paredes, pala y ladrillos
+- 🌈 Muro de **50 ladrillos** (5 filas × 10 columnas) de colores
+- 💥 Los ladrillos se rompen al golpearlos (**+10 puntos** cada uno)
+- ❤️ **3 vidas**: pierdes una cada vez que la bola cae por abajo
+- 🏆 Pantallas de **VICTORIA** y **GAME OVER**
+- 📊 Marcador de vidas y puntos en pantalla
+- ⏱️ 60 FPS en una ventana de 800 × 600
 
 ---
 
-## 🕹️ Controles
+## 🕹️ Cómo se juega
 
 | Tecla | Acción |
 |:-----:|--------|
@@ -49,11 +59,13 @@ Actualmente incluye:
 | <kbd>→</kbd> | Mover la pala a la derecha |
 | <kbd>Esc</kbd> | Salir del juego |
 
+**Objetivo:** rompe los 50 ladrillos sin dejar caer la bola más de 3 veces. La puntuación máxima es de **500 puntos**.
+
 ---
 
 ## 🛠️ Instalación del compilador (MSYS2)
 
-En Windows usamos **[MSYS2](https://www.msys2.org/)**, que proporciona `gcc` y un gestor de paquetes (`pacman`) con el que instalar raylib en un solo comando.
+En Windows usamos **[MSYS2](https://www.msys2.org/)**, que proporciona `gcc` y un gestor de paquetes (`pacman`) con el que se instala raylib en un solo comando.
 
 ### 1. Descargar e instalar MSYS2
 
@@ -62,7 +74,7 @@ En Windows usamos **[MSYS2](https://www.msys2.org/)**, que proporciona `gcc` y u
 3. Al terminar, abre la terminal **MSYS2 UCRT64** desde el menú Inicio.
 
 > [!IMPORTANT]
-> Usa siempre la terminal **UCRT64** (icono amarillo/dorado). Los paquetes de cada entorno (`ucrt64`, `mingw64`, `clang64`…) son independientes, y este proyecto está preparado para **UCRT64**.
+> Usa siempre la terminal **UCRT64** (icono dorado). Los paquetes de cada entorno (`ucrt64`, `mingw64`, `clang64`…) son independientes, y este proyecto está preparado para **UCRT64**.
 
 ### 2. Actualizar el sistema
 
@@ -90,15 +102,15 @@ Deberías ver algo como `gcc.exe (Rev…, Built by MSYS2 project) …`.
 
 ### 5. (Opcional) Añadir el compilador al PATH de Windows
 
-Para poder usar `gcc` desde **PowerShell**, **CMD** o **VS Code**, añade esta carpeta a la variable de entorno `Path` de tu usuario:
+Para usar `gcc` desde **PowerShell**, **CMD** o **VS Code**, añade esta carpeta a la variable de entorno `Path` de tu usuario:
 
 ```
 C:\msys64\ucrt64\bin
 ```
 
-*(Ajústala si instalaste MSYS2 en otra unidad, p. ej. `D:\msys64\ucrt64\bin`.)*
+*(Ajústala si instalaste MSYS2 en otra unidad, por ejemplo `D:\msys64\ucrt64\bin`).*
 
-Ruta: **Inicio → "Editar las variables de entorno del sistema" → Variables de entorno → Path → Editar → Nuevo**.
+Ruta: **Inicio → «Editar las variables de entorno del sistema» → Variables de entorno → Path → Editar → Nuevo**.
 
 ---
 
@@ -114,7 +126,7 @@ cd Arkanoid
 Compila:
 
 ```bash
-gcc main.c -o arkanoid.exe -Wall -lraylib -lopengl32 -lgdi32 -lwinmm
+gcc -Wall -Wextra main.c -o arkanoid.exe -lraylib -lopengl32 -lgdi32 -lwinmm
 ```
 
 Y juega:
@@ -122,6 +134,12 @@ Y juega:
 ```bash
 ./arkanoid.exe
 ```
+
+| Opción | Para qué sirve |
+|--------|----------------|
+| `-Wall -Wextra` | Activa los avisos del compilador (muy recomendable al aprender) |
+| `-lraylib` | Enlaza la biblioteca raylib |
+| `-lopengl32 -lgdi32 -lwinmm` | Bibliotecas de Windows que necesita raylib |
 
 > [!NOTE]
 > El ejecutable enlaza raylib de forma dinámica, así que necesita `libraylib.dll` y `glfw3.dll`. Si lo lanzas desde la terminal UCRT64 o tienes `ucrt64\bin` en el `Path`, funciona directamente. Para llevarlo a otro PC, copia esas DLL junto al `.exe`.
@@ -131,25 +149,63 @@ Y juega:
 
 ---
 
-## 🧩 Estructura del código
+## 🧩 Cómo funciona el código
 
 ```
 Arkanoid/
-├── main.c          # Todo el juego: inicialización, bucle principal y dibujado
-├── docs/
-│   └── captura.png # Captura para este README
+├── main.c           # Todo el juego
+├── docs/            # Capturas para este README
 ├── LICENSE
 └── README.md
 ```
 
-Las constantes al principio de `main.c` permiten ajustar fácilmente el juego:
+### Tipos de datos
+
+| Tipo | Qué guarda |
+|------|------------|
+| `Bola` | Posición del centro, velocidad en X/Y y radio |
+| `Ladrillo` | Esquina superior izquierda y si sigue `activo` |
+| `Estado` | `JUGANDO`, `GAME_OVER` o `VICTORIA` |
+
+### Funciones
+
+| Función | Qué hace |
+|---------|----------|
+| `reiniciarBola(Bola *b)` | Devuelve la bola al centro con su velocidad inicial |
+| `inicializarLadrillos(...)` | Coloca el muro y devuelve cuántos ladrillos ha creado |
+| `dibujarMensaje(msg, color)` | Escribe un texto grande centrado en pantalla |
+
+### El bucle de juego
+
+Cada vuelta del `while` es un fotograma y tiene dos fases:
+
+```mermaid
+flowchart LR
+    A[Inicio] --> B{¿Cerrar ventana?}
+    B -- No --> C{¿estado == JUGANDO?}
+    C -- Sí --> D[1. Lógica<br>pala · bola · colisiones<br>vidas · puntos]
+    C -- No --> E
+    D --> E[2. Dibujo<br>muro · bola · pala<br>marcador · mensaje]
+    E --> B
+    B -- Sí --> F[Fin]
+```
+
+1. **Lógica**: solo se ejecuta mientras se juega. Mueve la pala y la bola, comprueba los choques y actualiza vidas, puntos y estado.
+2. **Dibujo**: se ejecuta **siempre**, por eso al acabar la partida la pantalla se queda congelada con el mensaje final.
+
+### Parámetros ajustables
+
+Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
 
 | Constante | Valor | Descripción |
 |-----------|:-----:|-------------|
 | `ANCHO` × `ALTO` | 800 × 600 | Tamaño de la ventana |
-| `PALA_ANCHO` | 100 | Anchura de la pala |
-| `PALA_VEL` | 8 | Velocidad de la pala (px/frame) |
-| `FILAS` × `COLUMNAS` | 5 × 10 | Tamaño del muro de ladrillos |
+| `PALA_ANCHO` × `PALA_ALTO` | 100 × 20 | Tamaño de la pala |
+| `PALA_VEL` | 8 | Velocidad de la pala (píxeles por fotograma) |
+| `FILAS` × `COLUMNAS` | 5 × 10 | Tamaño del muro |
+| `LADR_ANCHO` × `LADR_ALTO` | 70 × 20 | Tamaño de cada ladrillo |
+| `HUECO` | 5 | Separación entre ladrillos |
+| `TAM_MENSAJE` | 60 | Tamaño de letra de VICTORIA / GAME OVER |
 
 ---
 
@@ -159,10 +215,13 @@ Las constantes al principio de `main.c` permiten ajustar fácilmente el juego:
 - [x] Pala con movimiento y límites
 - [x] Bola con rebotes en paredes y pala
 - [x] Muro de ladrillos de colores
-- [ ] Romper ladrillos al chocar con la bola
-- [ ] Puntuación y vidas
-- [ ] Pantalla de victoria / *game over*
-- [ ] Ángulo de rebote según la zona de la pala
+- [x] Romper ladrillos al chocar con la bola
+- [x] Puntuación y vidas
+- [x] Pantallas de victoria y *game over*
+- [ ] Volver a jugar sin cerrar el juego (por ejemplo, con <kbd>Enter</kbd>)
+- [ ] Ángulo de rebote según la zona de la pala en la que golpee la bola
+- [ ] Rebote lateral al golpear un ladrillo por un costado
+- [ ] Aumentar la velocidad a medida que avanza la partida
 - [ ] Sonidos y varios niveles
 
 ---

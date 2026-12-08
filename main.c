@@ -1,125 +1,270 @@
-#include <raylib.h>
+/*
+ * Arkanoid en C con raylib
+ *
+ * Compilar (desde la carpeta del proyecto, con MSYS2 UCRT64 en el PATH):
+ *   gcc -Wall -Wextra main.c -o arkanoid.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+ */
 
-#define ANCHO      800
-#define ALTO       600
+#include <raylib.h>   /* Declaraciones de raylib. El código está en la librería (-lraylib) */
+
+/* ------------------------------------------------------------------ */
+/*  Constantes                                                        */
+/*  #define es un "copiar y pegar" del preprocesador: por eso las      */
+/*  expresiones van entre paréntesis, como PALA_Y.                     */
+/* ------------------------------------------------------------------ */
+
+/* Ventana */
+#define ANCHO 800
+#define ALTO  600
+
+/* Pala */
 #define PALA_ANCHO 100
 #define PALA_ALTO  20
 #define PALA_Y     (ALTO - 40)
 #define PALA_VEL   8
 
-typedef struct {
-    float x, y;
-    float velocidadX, velocidadY;
+/* Muro de ladrillos */
+#define FILAS           5
+#define COLUMNAS        10
+#define LADR_ANCHO      70
+#define LADR_ALTO       20
+#define HUECO           5
+#define MARGEN_LATERAL  35
+#define MARGEN_SUPERIOR 50
+
+/* Mensajes */
+#define TAM_MENSAJE 60
+
+/* ------------------------------------------------------------------ */
+/*  Tipos                                                             */
+/*  Un struct de C es como un struct de C#: solo datos, sin métodos,   */
+/*  y se copia al asignarlo o pasarlo a una función.                   */
+/* ------------------------------------------------------------------ */
+
+typedef struct
+{
+    float x, y;                    /* Centro de la bola                    */
+    float velocidadX, velocidadY;  /* Píxeles por fotograma (con decimales) */
     float radio;
 } Bola;
 
-#define FILAS      5
-#define COLUMNAS   10
-#define LADR_ANCHO 70
-#define LADR_ALTO  20
-#define HUECO 5
-#define MARGEN_LATERAL 35
-#define MARGEN_SUPERIOR 50
-
-typedef struct {
-    float x, y;
-    bool activo;
+typedef struct
+{
+    float x, y;                    /* Esquina superior izquierda */
+    bool activo;                   /* false = ladrillo roto      */
 } Ladrillo;
 
-int main(void) {
-    InitWindow(ANCHO, ALTO, "Arkanoid");
-    SetTargetFPS(60);
+/* En C los valores de un enum son int con nombre y se usan sin prefijo */
+typedef enum
+{
+    JUGANDO,
+    GAME_OVER,
+    VICTORIA
+} Estado;
 
-    int palaX = (ANCHO - PALA_ANCHO) / 2;
+/* ------------------------------------------------------------------ */
+/*  Funciones                                                         */
+/* ------------------------------------------------------------------ */
 
-    Bola bola = {
-        .x = ANCHO / 2.0f,
-        .y = ALTO / 2.0f,
-        .velocidadX = 5.0f,
-        .velocidadY = 5.0f,
-        .radio = 10.0f
-    };
+/*
+ * Recibe un PUNTERO a la bola: si recibiera "Bola b", modificaría
+ * una copia y la bola de main no cambiaría.
+ * El radio no se toca porque no cambia al reiniciar.
+ */
+void reiniciarBola(Bola *b)
+{
+    b->x = ANCHO / 2.0f;           /* 2.0f: división con decimales, no entera */
+    b->y = ALTO / 2.0f;
+    b->velocidadX = 5.0f;
+    b->velocidadY = 5.0f;
+}
 
-    Ladrillo ladrillos[FILAS][COLUMNAS];
+/*
+ * Los arrays son la excepción: al pasarlos a una función "decaen" a un
+ * puntero a su primer elemento, así que aquí se modifica el array original
+ * sin necesidad de & ni *.
+ * Devuelve cuántos ladrillos ha creado (útil si un día hay niveles con huecos).
+ */
+int inicializarLadrillos(Ladrillo ladrillos[FILAS][COLUMNAS])
+{
+    int contador = 0;
 
-    for (int i = 0; i < FILAS; i++) {
-        for (int j = 0; j < COLUMNAS; j++) {
+    for (int i = 0; i < FILAS; i++)
+    {
+        for (int j = 0; j < COLUMNAS; j++)
+        {
             ladrillos[i][j].x = j * (LADR_ANCHO + HUECO) + MARGEN_LATERAL;
             ladrillos[i][j].y = i * (LADR_ALTO + HUECO) + MARGEN_SUPERIOR;
             ladrillos[i][j].activo = true;
+            contador++;
         }
     }
 
+    return contador;
+}
+
+/*
+ * Dibuja un texto grande centrado en la pantalla.
+ * Un string en C es un puntero al primer char de un array terminado en '\0'.
+ * "const" indica que la función no va a modificar el texto.
+ */
+void dibujarMensaje(const char *msg, Color color)
+{
+    int anchoTexto = MeasureText(msg, TAM_MENSAJE);
+    DrawText(msg,
+             (ANCHO - anchoTexto) / 2,         /* centrado horizontal */
+             ALTO / 2 - TAM_MENSAJE / 2,       /* centrado vertical   */
+             TAM_MENSAJE, color);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Programa principal                                                */
+/* ------------------------------------------------------------------ */
+
+int main(void)
+{
+    InitWindow(ANCHO, ALTO, "Arkanoid");
+    SetTargetFPS(60);
+
+    /* --- Estado de la partida ---------------------------------------
+     * Todas estas variables se declaran FUERA del while: tienen que
+     * conservar su valor de un fotograma al siguiente.               */
+    Estado estado = JUGANDO;
+    int vidas = 3;
+    int puntuacion = 0;
+
+    int palaX = (ANCHO - PALA_ANCHO) / 2;
+
+    /* Inicializador designado: los campos no nombrados quedan a 0.
+     * Sin inicializador, contendrían basura (lo que hubiera en la pila). */
+    Bola bola = { .radio = 10.0f };
+    reiniciarBola(&bola);          /* &bola = la dirección de bola */
+
+    /* 50 ladrillos seguidos en la pila; el array no conoce su tamaño,
+     * por eso usamos FILAS y COLUMNAS en todas partes.               */
+    Ladrillo ladrillos[FILAS][COLUMNAS];
+    int ladrillosActivos = inicializarLadrillos(ladrillos);
+
     Color colores[FILAS] = { RED, ORANGE, YELLOW, GREEN, BLUE };
 
-    while (!WindowShouldClose()) {
-
-        if (IsKeyDown(KEY_LEFT))  palaX -= PALA_VEL;
-        if (IsKeyDown(KEY_RIGHT)) palaX += PALA_VEL;
-
-        if (palaX < 0)                  palaX = 0;
-        if (palaX > ANCHO - PALA_ANCHO) palaX = ANCHO - PALA_ANCHO;
-
-        bola.x += bola.velocidadX;
-        bola.y += bola.velocidadY;
-
-        if (bola.x + bola.radio > ANCHO) bola.velocidadX = -bola.velocidadX;
-        if (bola.x - bola.radio < 0) bola.velocidadX = -bola.velocidadX;
-        if (bola.y - bola.radio < 0) bola.velocidadY = -bola.velocidadY;
-
-
-        if (bola.velocidadY > 0 &&                          /* solo si baja       */
-            bola.y + bola.radio >= PALA_Y &&                /* llega arriba pala  */
-            bola.y <= PALA_Y + PALA_ALTO &&                 /* no la ha pasado    */
-            bola.x + bola.radio >= palaX &&                 /* no está a la izq.  */
-            bola.x - bola.radio <= palaX + PALA_ANCHO)      /* no está a la der.  */
+    /* --- Bucle de juego: cada vuelta es un fotograma ------------- */
+    while (!WindowShouldClose())
+    {
+        /* ========================================================
+         * 1. LÓGICA: solo se actualiza mientras se juega.
+         *    En GAME_OVER o VICTORIA la pantalla queda congelada.
+         * ======================================================== */
+        if (estado == JUGANDO)
         {
-            bola.velocidadY = -bola.velocidadY;
-        }
+            /* --- Pala: primero se mueve, después se corrige -------- */
+            if (IsKeyDown(KEY_LEFT))  palaX -= PALA_VEL;
+            if (IsKeyDown(KEY_RIGHT)) palaX += PALA_VEL;
 
-        if (bola.y - bola.radio > ALTO) {
-            bola.x = ANCHO / 2.0f;
-            bola.y = ALTO / 2.0f;
-            bola.velocidadX = 5.0f;
-            bola.velocidadY = 5.0f;
-        }
+            if (palaX < 0)                  palaX = 0;
+            if (palaX > ANCHO - PALA_ANCHO) palaX = ANCHO - PALA_ANCHO;
 
-        bool rebotado=false;
-        
-        for (int i = 0; i < FILAS; i++) {
-            for (int j = 0; j < COLUMNAS; j++) {
-                Ladrillo *l = &ladrillos[i][j];
+            /* --- Bola: se mueve sola ------------------------------- */
+            bola.x += bola.velocidadX;
+            bola.y += bola.velocidadY;
 
-                if (!l->activo) continue;
+            /* Paredes: rebotar = invertir la velocidad, no tocar la posición */
+            if (bola.x + bola.radio > ANCHO) bola.velocidadX = -bola.velocidadX;
+            if (bola.x - bola.radio < 0)     bola.velocidadX = -bola.velocidadX;
+            if (bola.y - bola.radio < 0)     bola.velocidadY = -bola.velocidadY;
 
-                //Colisión
-                if (bola.x + bola.radio >= l->x &&
-                    bola.x - bola.radio <= l->x + LADR_ANCHO &&
-                    bola.y + bola.radio >= l->y &&
-                    bola.y - bola.radio <= l->y + LADR_ALTO)
+            /* --- Colisión con la pala ------------------------------ */
+            if (bola.velocidadY > 0 &&                      /* solo si baja (evita temblar) */
+                bola.y + bola.radio >= PALA_Y &&            /* llega a la parte de arriba   */
+                bola.y <= PALA_Y + PALA_ALTO &&             /* no la ha pasado ya           */
+                bola.x + bola.radio >= palaX &&             /* no está a la izquierda       */
+                bola.x - bola.radio <= palaX + PALA_ANCHO)  /* no está a la derecha         */
+            {
+                bola.velocidadY = -bola.velocidadY;
+            }
+
+            /* --- La bola cae por abajo: se pierde una vida --------- */
+            if (bola.y - bola.radio > ALTO)
+            {
+                vidas--;
+                if (vidas <= 0)
+                    estado = GAME_OVER;    /* sin break: el bucle sigue dibujando */
+                else
+                    reiniciarBola(&bola);
+            }
+
+            /* --- Colisión con los ladrillos ------------------------ */
+            bool rebotado = false;         /* un solo rebote por fotograma */
+
+            for (int i = 0; i < FILAS; i++)
+            {
+                for (int j = 0; j < COLUMNAS; j++)
                 {
-                    l->activo = false;
-                    if(rebotado) continue; // Evitar rebotar varias veces en un mismo frame 
-                    bola.velocidadY = -bola.velocidadY;
-                    rebotado = true;
+                    /* Puntero al ladrillo ORIGINAL (no una copia) */
+                    Ladrillo *l = &ladrillos[i][j];
+
+                    if (!l->activo)
+                        continue;          /* los rotos no chocan */
+
+                    if (bola.x + bola.radio >= l->x &&
+                        bola.x - bola.radio <= l->x + LADR_ANCHO &&
+                        bola.y + bola.radio >= l->y &&
+                        bola.y - bola.radio <= l->y + LADR_ALTO)
+                    {
+                        l->activo = false;
+                        puntuacion += 10;
+
+                        ladrillosActivos--;
+                        if (ladrillosActivos == 0)
+                            estado = VICTORIA;
+
+                        /* Si toca dos a la vez, se rompen los dos,
+                         * pero la bola rebota una sola vez */
+                        if (!rebotado)
+                        {
+                            bola.velocidadY = -bola.velocidadY;
+                            rebotado = true;
+                        }
+                    }
                 }
             }
         }
 
+        /* ========================================================
+         * 2. DIBUJO: se ejecuta SIEMPRE, se esté jugando o no.
+         *    Todo DrawXxx va entre BeginDrawing y EndDrawing.
+         *    Lo último que se dibuja queda encima.
+         * ======================================================== */
         BeginDrawing();
         ClearBackground(BLACK);
-        
-        for (int i = 0; i < FILAS; i++) {
-            for (int j = 0; j < COLUMNAS; j++) {
+
+        /* Muro: solo los ladrillos activos */
+        for (int i = 0; i < FILAS; i++)
+        {
+            for (int j = 0; j < COLUMNAS; j++)
+            {
                 if (ladrillos[i][j].activo)
                     DrawRectangle((int)ladrillos[i][j].x, (int)ladrillos[i][j].y,
-                          LADR_ANCHO, LADR_ALTO, colores[i]);
+                                  LADR_ANCHO, LADR_ALTO, colores[i]);
             }
         }
 
+        /* Bola y pala (los (int) dejan claro que perdemos decimales a propósito) */
         DrawCircle((int)bola.x, (int)bola.y, bola.radio, RED);
         DrawRectangle(palaX, PALA_Y, PALA_ANCHO, PALA_ALTO, SKYBLUE);
-        DrawText(TextFormat("palaX = %d", palaX), 10, 10, 20, WHITE);
+
+        /* Marcador */
+        DrawText(TextFormat("Vidas: %d   Puntos: %d", vidas, puntuacion),
+                 10, 10, 20, WHITE);
+
+        /* Mensaje final, encima de todo.
+         * En C, sin break, la ejecución sigue en el siguiente case. */
+        switch (estado)
+        {
+            case GAME_OVER: dibujarMensaje("GAME OVER", RED);  break;
+            case VICTORIA:  dibujarMensaje("VICTORIA", GREEN); break;
+            default:        break;   /* JUGANDO: nada que mostrar */
+        }
+
         EndDrawing();
     }
 
