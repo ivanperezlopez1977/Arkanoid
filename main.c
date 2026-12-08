@@ -83,7 +83,24 @@ int main(void) {
             bola.velocidadX = 5.0f;
             bola.velocidadY = 5.0f;
         }
-            
+        
+        for (int i = 0; i < FILAS; i++) {
+            for (int j = 0; j < COLUMNAS; j++) {
+                Ladrillo *l = &ladrillos[i][j];
+
+                if (!l->activo) continue;
+
+                if (bola.x + bola.radio >= l->x &&
+                    bola.x - bola.radio <= l->x + LADR_ANCHO &&
+                    bola.y + bola.radio >= l->y &&
+                    bola.y - bola.radio <= l->y + LADR_ALTO)
+                {
+                    l->activo = false;
+                    bola.velocidadY = -bola.velocidadY;
+                }
+            }
+        }
+
         BeginDrawing();
         ClearBackground(BLACK);
         for (int i = 0; i < FILAS; i++) {
