@@ -6,7 +6,7 @@
  */
 
 #include <raylib.h>   /* Declaraciones de raylib. El código está en la librería (-lraylib) */
-
+#include <math.h>        /* sinf, cosf */
 /* ------------------------------------------------------------------ */
 /*  Constantes                                                        */
 /*  #define es un "copiar y pegar" del preprocesador: por eso las      */
@@ -34,6 +34,9 @@
 
 /* Mensajes */
 #define TAM_MENSAJE 60
+
+#define VEL_BOLA 7.0f
+#define ANGULO_MAX (60.0f * PI / 180.0f)   /* PI lo define raylib; en radianes */
 
 /* ------------------------------------------------------------------ */
 /*  Tipos                                                             */
@@ -179,7 +182,17 @@ int main(void)
                 bola.x + bola.radio >= palaX &&             /* no está a la izquierda       */
                 bola.x - bola.radio <= palaX + PALA_ANCHO)  /* no está a la derecha         */
             {
-                bola.velocidadY = -bola.velocidadY;
+                float centroPala = palaX + PALA_ANCHO / 2.0f;
+                float impacto = (bola.x - centroPala) / (PALA_ANCHO / 2.0f);
+
+                /* La bola puede tocar con el borde un poco fuera de la pala:
+                    limitamos a [-1, 1], igual que limitábamos palaX a la ventana */
+                if (impacto < -1.0f) impacto = -1.0f;
+                if (impacto >  1.0f) impacto =  1.0f;
+
+                float angulo = impacto * ANGULO_MAX;
+                bola.velocidadX =  VEL_BOLA * sinf(angulo);
+                bola.velocidadY = -VEL_BOLA * cosf(angulo);   /* negativa: hacia arriba */
             }
 
             /* --- La bola cae por abajo: se pierde una vida --------- */
