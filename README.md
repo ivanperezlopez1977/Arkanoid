@@ -11,8 +11,9 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/captura.png" alt="Partida en curso" width="400"><br><sub>🎮 Partida en curso</sub></td>
-    <td align="center"><img src="docs/gameover.png" alt="Pantalla de Game Over" width="400"><br><sub>💀 Game Over</sub></td>
+    <td align="center"><img src="docs/captura.png" alt="Partida en curso en el nivel 3, con ladrillos duros" width="270"><br><sub>🎮 Partida en curso</sub></td>
+    <td align="center"><img src="docs/nivel.png" alt="Pantalla de nivel superado" width="270"><br><sub>⭐ Nivel superado</sub></td>
+    <td align="center"><img src="docs/gameover.png" alt="Pantalla de Game Over" width="270"><br><sub>💀 Game Over</sub></td>
   </tr>
 </table>
 
