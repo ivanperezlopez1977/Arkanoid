@@ -7,6 +7,7 @@
 ![C](https://img.shields.io/badge/lenguaje-C-00599C?style=for-the-badge&logo=c&logoColor=white)
 ![raylib](https://img.shields.io/badge/raylib-5.x-black?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-MSYS2-0078D6?style=for-the-badge&logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-GCC-FCC624?style=for-the-badge&logo=linux&logoColor=black)
 ![Licencia](https://img.shields.io/badge/licencia-GPLv3-green?style=for-the-badge)
 
 <table>
@@ -25,7 +26,8 @@
 
 - [Sobre el proyecto](#-sobre-el-proyecto)
 - [Cómo se juega](#️-cómo-se-juega)
-- [Instalación del compilador (MSYS2)](#️-instalación-del-compilador-msys2)
+- [Instalación en Windows (MSYS2)](#️-instalación-en-windows-msys2)
+- [Instalación en Linux](#-instalación-en-linux)
 - [Compilar y ejecutar](#-compilar-y-ejecutar)
 - [Cómo funciona el código](#-cómo-funciona-el-código)
 - [Hoja de ruta](#️-hoja-de-ruta)
@@ -70,7 +72,7 @@ El código está **muy comentado con fines didácticos**: explica conceptos de C
 
 ---
 
-## 🛠️ Instalación del compilador (MSYS2)
+## 🛠️ Instalación en Windows (MSYS2)
 
 En Windows usamos **[MSYS2](https://www.msys2.org/)**, que proporciona `gcc` y un gestor de paquetes (`pacman`) con el que se instala raylib en un solo comando.
 
@@ -121,6 +123,55 @@ Ruta: **Inicio → «Editar las variables de entorno del sistema» → Variables
 
 ---
 
+## 🐧 Instalación en Linux
+
+En Linux solo hacen falta **GCC** y **raylib** (versión 5 o posterior). Muchas distribuciones ya traen raylib en sus repositorios.
+
+### Opción A: desde el gestor de paquetes
+
+| Distribución | Comando |
+|--------------|---------|
+| Debian 14+ / Ubuntu recientes | `sudo apt install build-essential libraylib-dev` |
+| Fedora | `sudo dnf install gcc raylib-devel` |
+| Arch Linux / Manjaro | `sudo pacman -S gcc raylib` |
+
+> [!NOTE]
+> En versiones antiguas de Debian y Ubuntu el paquete `libraylib-dev` no existe o es demasiado viejo. En ese caso, usa la opción B.
+
+### Opción B: compilar raylib desde el código fuente
+
+Sirve en cualquier distribución. Ejemplo para Debian / Ubuntu:
+
+1. Instala las herramientas y las bibliotecas de sistema que necesita raylib (gráficos, ventanas y sonido):
+
+   ```bash
+   sudo apt install build-essential git cmake \
+       libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev \
+       libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev \
+       libwayland-dev libxkbcommon-dev
+   ```
+
+2. Descarga raylib, compílalo como biblioteca compartida e instálalo:
+
+   ```bash
+   git clone --depth 1 https://github.com/raysan5/raylib.git
+   cd raylib
+   cmake -B build -DBUILD_SHARED_LIBS=ON
+   cmake --build build
+   sudo cmake --install build
+   sudo ldconfig
+   ```
+
+   `ldconfig` actualiza la lista de bibliotecas del sistema para que el juego encuentre `libraylib.so` al arrancar.
+
+### Comprobar la instalación
+
+```bash
+gcc --version
+```
+
+---
+
 ## 🚀 Compilar y ejecutar
 
 Clona el repositorio:
@@ -130,29 +181,42 @@ git clone https://github.com/ivanperezlopez1977/Arkanoid.git
 cd Arkanoid
 ```
 
-Compila:
+### En Windows (terminal UCRT64, PowerShell o CMD)
 
 ```bash
 gcc -Wall -Wextra main.c -o arkanoid.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+./arkanoid.exe
 ```
 
-Y juega:
+### En Linux
 
 ```bash
-./arkanoid.exe
+gcc -Wall -Wextra main.c -o arkanoid -lraylib -lm
+./arkanoid
 ```
 
 | Opción | Para qué sirve |
 |--------|----------------|
 | `-Wall -Wextra` | Activa los avisos del compilador (muy recomendable al aprender) |
+| `-o arkanoid` | Nombre del ejecutable (en Linux no lleva `.exe`) |
 | `-lraylib` | Enlaza la biblioteca raylib |
-| `-lopengl32 -lgdi32 -lwinmm` | Bibliotecas de Windows que necesita raylib |
+| `-lopengl32 -lgdi32 -lwinmm` | Solo Windows: bibliotecas del sistema que necesita raylib |
+| `-lm` | Solo Linux: la biblioteca matemática (`sinf`, `cosf`, `sqrtf`…). En Windows va incluida |
 
 > [!NOTE]
-> El ejecutable enlaza raylib de forma dinámica, así que necesita `libraylib.dll` y `glfw3.dll`. Si lo lanzas desde la terminal UCRT64 o tienes `ucrt64\bin` en el `Path`, funciona directamente. Para llevarlo a otro PC, copia esas DLL junto al `.exe`.
+> **Windows:** el ejecutable enlaza raylib de forma dinámica, así que necesita `libraylib.dll` y `glfw3.dll`. Si lo lanzas desde la terminal UCRT64 o tienes `ucrt64\bin` en el `Path`, funciona directamente. Para llevarlo a otro PC, copia esas DLL junto al `.exe`.
 
 > [!TIP]
-> Añade `-mwindows` al comando de compilación si no quieres que se abra una ventana de consola junto al juego.
+> **Windows:** añade `-mwindows` al comando de compilación si no quieres que se abra una ventana de consola junto al juego.
+
+> [!TIP]
+> **Linux:** si `gcc` no encuentra raylib, prueba a pedirle las opciones a `pkg-config`:
+>
+> ```bash
+> gcc -Wall -Wextra main.c -o arkanoid $(pkg-config --cflags --libs raylib) -lm
+> ```
+>
+> Y si al ejecutar aparece `error while loading shared libraries: libraylib.so`, ejecuta `sudo ldconfig`.
 
 ---
 

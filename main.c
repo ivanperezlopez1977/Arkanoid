@@ -1,8 +1,13 @@
 /*
  * Arkanoid en C con raylib
  *
- * Compilar (desde la carpeta del proyecto, con MSYS2 UCRT64 en el PATH):
- *   gcc -Wall -Wextra main.c -o arkanoid.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+ * Compilar (desde la carpeta del proyecto):
+ *
+ *   Windows (con MSYS2 UCRT64 en el PATH):
+ *     gcc -Wall -Wextra main.c -o arkanoid.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+ *
+ *   Linux (con raylib instalado; -lm enlaza la biblioteca matemática):
+ *     gcc -Wall -Wextra main.c -o arkanoid -lraylib -lm
  */
 
 #include <raylib.h>   /* Declaraciones de raylib. El código está en la librería (-lraylib) */
