@@ -41,13 +41,17 @@ El código está **muy comentado con fines didácticos**: explica conceptos de C
 ### ✨ Características
 
 - 🟦 Pala controlada con el teclado y limitada a la pantalla
-- 🔴 Bola con rebotes en paredes, pala y ladrillos
+- 🔴 Bola con rebotes en paredes, pala y ladrillos, también **por los costados** de los ladrillos
 - 🎯 El **ángulo de rebote** depende de la zona de la pala en la que golpee la bola (hasta 60°)
-- 🌈 Muro de **50 ladrillos** (5 filas × 10 columnas) de colores
-- 💥 Los ladrillos se rompen al golpearlos (**+10 puntos** cada uno)
+- 🚀 La bola **acelera** con cada golpe a un ladrillo, y cada nivel empieza más rápido
+- 🧱 **3 niveles** con distintas formas de muro (5 filas × 10 columnas como máximo)
+- 🩶 **Ladrillos duros** (grises) que necesitan dos golpes
+- 💥 **+10 puntos** por cada golpe a un ladrillo
 - ❤️ **3 vidas**: pierdes una cada vez que la bola cae por abajo
-- 🏆 Pantallas de **VICTORIA** y **GAME OVER**
-- 📊 Marcador de vidas y puntos en pantalla
+- 🔊 **Efectos de sonido** generados por código, sin archivos de audio
+- 🏆 Pantallas de **NIVEL SUPERADO**, **VICTORIA** y **GAME OVER**
+- 🔁 **Volver a jugar** con <kbd>Enter</kbd> sin cerrar el juego
+- 📊 Marcador de nivel, vidas y puntos en pantalla
 - ⏱️ 60 FPS en una ventana de 800 × 600
 
 ---
@@ -58,9 +62,10 @@ El código está **muy comentado con fines didácticos**: explica conceptos de C
 |:-----:|--------|
 | <kbd>←</kbd> | Mover la pala a la izquierda |
 | <kbd>→</kbd> | Mover la pala a la derecha |
+| <kbd>Enter</kbd> | Pasar al siguiente nivel o volver a jugar |
 | <kbd>Esc</kbd> | Salir del juego |
 
-**Objetivo:** rompe los 50 ladrillos sin dejar caer la bola más de 3 veces. La puntuación máxima es de **500 puntos**.
+**Objetivo:** supera los 3 niveles sin dejar caer la bola más de 3 veces en toda la partida.
 
 ---
 
@@ -165,16 +170,25 @@ Arkanoid/
 | Tipo | Qué guarda |
 |------|------------|
 | `Bola` | Posición del centro, velocidad en X/Y y radio |
-| `Ladrillo` | Esquina superior izquierda y si sigue `activo` |
-| `Estado` | `JUGANDO`, `GAME_OVER` o `VICTORIA` |
+| `Ladrillo` | Esquina superior izquierda y `golpes` que le quedan (0 = roto) |
+| `Estado` | `JUGANDO`, `NIVEL_SUPERADO`, `GAME_OVER` o `VICTORIA` |
+| `Partida` | Todo el estado de una partida: vidas, puntos, nivel, velocidad, pala, bola y muro |
+| `Sonidos` | Los efectos de sonido del juego |
 
 ### Funciones
 
 | Función | Qué hace |
 |---------|----------|
-| `reiniciarBola(Bola *b)` | Devuelve la bola al centro con su velocidad inicial |
-| `inicializarLadrillos(...)` | Coloca el muro y devuelve cuántos ladrillos ha creado |
-| `dibujarMensaje(msg, color)` | Escribe un texto grande centrado en pantalla |
+| `crearSonido(...)` | Genera un pitido de onda cuadrada a partir de sus muestras |
+| `cargarSonidos()` / `descargarSonidos(...)` | Crean y liberan todos los efectos |
+| `reiniciarBola(...)` | Devuelve la bola al centro, saliendo a 45° |
+| `cambiarVelocidad(...)` / `acelerar(...)` | Cambian la rapidez de la bola sin cambiar su dirección |
+| `inicializarLadrillos(...)` | Coloca el muro según el dibujo del nivel y devuelve cuántos ladrillos ha creado |
+| `empezarNivel(...)` / `nuevaPartida(...)` | Preparan un nivel o una partida desde cero |
+| `colisionLadrillos(...)` | Detecta el choque con un ladrillo y decide por qué lado rebota |
+| `actualizarJuego(...)` | Toda la lógica de un fotograma: pala, bola, paredes, vidas… |
+| `dibujarMensaje(...)` | Escribe un texto grande centrado con un subtítulo debajo |
+| `dibujarJuego(...)` | Dibuja la pantalla completa |
 
 ### El bucle de juego
 
@@ -183,16 +197,17 @@ Cada vuelta del `while` es un fotograma y tiene dos fases:
 ```mermaid
 flowchart LR
     A[Inicio] --> B{¿Cerrar ventana?}
-    B -- No --> C{¿estado == JUGANDO?}
-    C -- Sí --> D[1. Lógica<br>pala · bola · colisiones<br>vidas · puntos]
-    C -- No --> E
+    B -- No --> C{¿estado?}
+    C -- JUGANDO --> D[1. Lógica<br>pala · bola · colisiones<br>vidas · puntos]
+    C -- otro --> G[¿ENTER?<br>siguiente nivel<br>o nueva partida]
     D --> E[2. Dibujo<br>muro · bola · pala<br>marcador · mensaje]
+    G --> E
     E --> B
     B -- Sí --> F[Fin]
 ```
 
-1. **Lógica**: solo se ejecuta mientras se juega. Mueve la pala y la bola, comprueba los choques y actualiza vidas, puntos y estado.
-2. **Dibujo**: se ejecuta **siempre**, por eso al acabar la partida la pantalla se queda congelada con el mensaje final.
+1. **Lógica**: mientras se juega, mueve la pala y la bola, comprueba los choques y actualiza vidas, puntos y estado. En las demás pantallas solo espera a que se pulse <kbd>Enter</kbd>.
+2. **Dibujo**: se ejecuta **siempre**, por eso al acabar un nivel o la partida la pantalla se queda congelada con el mensaje.
 
 ### Rebote en la pala
 
@@ -206,6 +221,34 @@ bola.velocidadY = -VEL_BOLA * cosf(angulo);   /* negativa: hacia arriba */
 
 Así la bola siempre sale a la misma velocidad, pero con más inclinación cuanto más lejos del centro golpee.
 
+### Rebote en los ladrillos
+
+Para saber si la bola ha golpeado un ladrillo por arriba/abajo o por un costado, se mide cuánto se «mete» en él por cada uno de los cuatro lados (el **solape**). El lado con menos solape es por donde ha entrado: si es un costado, se invierte la velocidad en X; si no, la de Y.
+
+### Niveles
+
+Cada nivel es un «dibujo» de texto en el array `NIVELES`, así que añadir uno nuevo es tan fácil como escribir otras 5 líneas:
+
+```c
+{   /* Nivel 3: una pirámide con la cúspide reforzada */
+    "....22....",
+    "...2##2...",
+    "..######..",
+    ".2######2.",
+    "##########",
+},
+```
+
+| Carácter | Significado |
+|:--------:|-------------|
+| `#` | Ladrillo normal (1 golpe) |
+| `2` | Ladrillo duro (2 golpes) |
+| `.` | Hueco |
+
+### Sonidos
+
+No hay archivos `.wav`: `crearSonido` rellena un array con las **muestras** de una onda cuadrada (44 100 por segundo) y se lo pasa a raylib con `LoadSoundFromWave`. Cambiando la frecuencia durante el sonido se consiguen efectos que suben (nivel superado) o bajan (vida perdida, *game over*).
+
 ### Parámetros ajustables
 
 Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
@@ -218,9 +261,14 @@ Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
 | `FILAS` × `COLUMNAS` | 5 × 10 | Tamaño del muro |
 | `LADR_ANCHO` × `LADR_ALTO` | 70 × 20 | Tamaño de cada ladrillo |
 | `HUECO` | 5 | Separación entre ladrillos |
-| `TAM_MENSAJE` | 60 | Tamaño de letra de VICTORIA / GAME OVER |
-| `VEL_BOLA` | 7 | Velocidad de la bola tras rebotar en la pala |
+| `TAM_MENSAJE` | 60 | Tamaño de letra de los mensajes grandes |
+| `VEL_BOLA` | 7 | Velocidad de la bola al empezar el primer nivel |
+| `VEL_POR_NIVEL` | 0,5 | Velocidad extra con la que empieza cada nivel |
+| `VEL_INCREMENTO` | 0,08 | Lo que acelera la bola con cada golpe a un ladrillo |
+| `VEL_MAX` | 12 | Velocidad máxima de la bola |
 | `ANGULO_MAX` | 60° | Ángulo máximo de rebote en los extremos de la pala |
+| `VIDAS_INICIALES` | 3 | Vidas al empezar la partida |
+| `PUNTOS_GOLPE` | 10 | Puntos por cada golpe a un ladrillo |
 
 ---
 
@@ -233,11 +281,11 @@ Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
 - [x] Romper ladrillos al chocar con la bola
 - [x] Puntuación y vidas
 - [x] Pantallas de victoria y *game over*
-- [ ] Volver a jugar sin cerrar el juego (por ejemplo, con <kbd>Enter</kbd>)
+- [x] Volver a jugar sin cerrar el juego (con <kbd>Enter</kbd>)
 - [x] Ángulo de rebote según la zona de la pala en la que golpee la bola
-- [ ] Rebote lateral al golpear un ladrillo por un costado
-- [ ] Aumentar la velocidad a medida que avanza la partida
-- [ ] Sonidos y varios niveles
+- [x] Rebote lateral al golpear un ladrillo por un costado
+- [x] Aumentar la velocidad a medida que avanza la partida
+- [x] Sonidos y varios niveles
 
 ---
 
