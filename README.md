@@ -42,6 +42,7 @@ El código está **muy comentado con fines didácticos**: explica conceptos de C
 
 - 🟦 Pala controlada con el teclado y limitada a la pantalla
 - 🔴 Bola con rebotes en paredes, pala y ladrillos
+- 🎯 El **ángulo de rebote** depende de la zona de la pala en la que golpee la bola (hasta 60°)
 - 🌈 Muro de **50 ladrillos** (5 filas × 10 columnas) de colores
 - 💥 Los ladrillos se rompen al golpearlos (**+10 puntos** cada uno)
 - ❤️ **3 vidas**: pierdes una cada vez que la bola cae por abajo
@@ -193,6 +194,18 @@ flowchart LR
 1. **Lógica**: solo se ejecuta mientras se juega. Mueve la pala y la bola, comprueba los choques y actualiza vidas, puntos y estado.
 2. **Dibujo**: se ejecuta **siempre**, por eso al acabar la partida la pantalla se queda congelada con el mensaje final.
 
+### Rebote en la pala
+
+Al chocar con la pala se calcula dónde ha golpeado la bola, como un valor `impacto` entre **-1** (borde izquierdo) y **1** (borde derecho), con 0 en el centro. Ese valor se convierte en un ángulo de hasta `ANGULO_MAX` y la velocidad se reparte con trigonometría (`sinf` / `cosf` de `<math.h>`):
+
+```c
+float angulo = impacto * ANGULO_MAX;
+bola.velocidadX =  VEL_BOLA * sinf(angulo);
+bola.velocidadY = -VEL_BOLA * cosf(angulo);   /* negativa: hacia arriba */
+```
+
+Así la bola siempre sale a la misma velocidad, pero con más inclinación cuanto más lejos del centro golpee.
+
 ### Parámetros ajustables
 
 Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
@@ -206,6 +219,8 @@ Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
 | `LADR_ANCHO` × `LADR_ALTO` | 70 × 20 | Tamaño de cada ladrillo |
 | `HUECO` | 5 | Separación entre ladrillos |
 | `TAM_MENSAJE` | 60 | Tamaño de letra de VICTORIA / GAME OVER |
+| `VEL_BOLA` | 7 | Velocidad de la bola tras rebotar en la pala |
+| `ANGULO_MAX` | 60° | Ángulo máximo de rebote en los extremos de la pala |
 
 ---
 
@@ -219,7 +234,7 @@ Las constantes al principio de `main.c` permiten cambiar el juego fácilmente:
 - [x] Puntuación y vidas
 - [x] Pantallas de victoria y *game over*
 - [ ] Volver a jugar sin cerrar el juego (por ejemplo, con <kbd>Enter</kbd>)
-- [ ] Ángulo de rebote según la zona de la pala en la que golpee la bola
+- [x] Ángulo de rebote según la zona de la pala en la que golpee la bola
 - [ ] Rebote lateral al golpear un ladrillo por un costado
 - [ ] Aumentar la velocidad a medida que avanza la partida
 - [ ] Sonidos y varios niveles
