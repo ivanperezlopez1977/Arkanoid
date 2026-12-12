@@ -78,8 +78,11 @@ void reiniciarBola(Bola *b)
 {
     b->x = ANCHO / 2.0f;           /* 2.0f: división con decimales, no entera */
     b->y = ALTO / 2.0f;
-    b->velocidadX = 5.0f;
-    b->velocidadY = 5.0f;
+    /* Sale a 45° hacia abajo y a la derecha, con la misma velocidad
+       (VEL_BOLA) que tendrá después de rebotar en la pala */
+    float angulo = 45.0f * PI / 180.0f;
+    b->velocidadX = VEL_BOLA * sinf(angulo);
+    b->velocidadY = VEL_BOLA * cosf(angulo);
 }
 
 /*
